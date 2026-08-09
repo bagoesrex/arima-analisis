@@ -27,7 +27,17 @@ DB_NAME = "db_warehouse"
 #
 # Untuk menambahkan obat lain:
 # KODE_ITEMS = ["F000083", "KODE_OBAT_2", "KODE_OBAT_3"]
-KODE_ITEMS = ["F000083","F000146","F000481","F000531","F000705","F000668","F000888","F000866","F000287","F000675"
+KODE_ITEMS = [
+    "F000714",  # Cair Tolak Angin
+    "F000888",  # Demacolin tab
+    "F000725",  # Sanmol-f tab
+    "F000671",  # Neprolit
+    "F000675",  # Neprolit
+    "F000900",  # Neprolit
+    "F000866",  # Neprolit
+    "F000083",  # Neprolit
+    "F000668",  # Neprolit
+    "F000841",  # Neprolit
 ]
 
 # Tingkat signifikansi pengujian ADF.
@@ -270,7 +280,6 @@ def run_adf_test(
         "rekomendasi": rekomendasi,
     }
 
-
 def create_table_image(
     result_df: pd.DataFrame,
 ) -> Path:
@@ -311,7 +320,7 @@ def create_table_image(
     )
 
     fig, ax = plt.subplots(
-        figsize=(12, tinggi_gambar)
+        figsize=(14, tinggi_gambar)  # lebih lebar → teks tidak cramped
     )
 
     ax.axis("off")
@@ -325,13 +334,41 @@ def create_table_image(
     )
 
     table_plot.auto_set_font_size(False)
-    table_plot.set_fontsize(9)
-    table_plot.scale(1, 1.6)
+    table_plot.set_fontsize(13)   # naik dari 9 → lebih jelas
+    table_plot.scale(1, 1.8)      # baris lebih tinggi → tidak sempit
+
+    # --- Atur lebar kolom secara manual ---
+    n_rows = len(tabel) + 1  # +1 untuk header
+    col_widths = {
+        0: 0.04,   # No.           → kecil
+        1: 0.26,   # Nama Obat     → lebar
+        2: 0.18,   # Statistik ADF → sedang
+        3: 0.12,   # P-value       → sedang
+        4: 0.14,   # Nilai Kritis  → sedang
+        5: 0.16,   # Keterangan    → sedang-lebar
+    }
+    for col_idx, width in col_widths.items():
+        for row_idx in range(n_rows):
+            cell = table_plot[row_idx, col_idx]
+            cell.set_width(width)
+
+    # --- Style header ---
+    for col_idx in range(len(kolom_tampilan)):
+        header_cell = table_plot[0, col_idx]
+        header_cell.set_facecolor("#2c3e50")
+        header_cell.set_text_props(color="white", fontweight="bold")
+
+    # --- Warna baris selang-seling ---
+    for row_idx in range(1, n_rows):
+        bg = "#f2f2f2" if row_idx % 2 == 0 else "white"
+        for col_idx in range(len(kolom_tampilan)):
+            table_plot[row_idx, col_idx].set_facecolor(bg)
 
     ax.set_title(
         "Tabel 5.5 Hasil Uji Stasioneritas Data Awal",
         pad=20,
         fontsize=13,
+        fontweight="bold",
     )
 
     fig.tight_layout()
@@ -340,11 +377,87 @@ def create_table_image(
         output_path,
         dpi=300,
         bbox_inches="tight",
+        facecolor="white",   # pastikan background putih bersih
     )
 
     plt.close(fig)
 
     return output_path
+
+# def create_table_image(
+#     result_df: pd.DataFrame,
+# ) -> Path:
+#     """Menyimpan tabel hasil pengujian menjadi gambar PNG."""
+
+#     output_path = (
+#         OUTPUT_DIR
+#         / "02_tabel_5_5_uji_stasioneritas_data_awal.png"
+#     )
+
+#     kolom_tampilan = [
+#         "No.",
+#         "Nama Obat",
+#         "Statistik ADF",
+#         "P-value",
+#         "Nilai Kritis 5%",
+#         "Keterangan",
+#     ]
+
+#     tabel = result_df[kolom_tampilan].copy()
+
+#     for column in [
+#         "Statistik ADF",
+#         "P-value",
+#         "Nilai Kritis 5%",
+#     ]:
+#         tabel[column] = tabel[column].map(
+#             lambda value: (
+#                 f"{value:.6f}"
+#                 if isinstance(value, (int, float))
+#                 else value
+#             )
+#         )
+
+#     tinggi_gambar = max(
+#         2.5,
+#         1.5 + (len(tabel) * 0.55),
+#     )
+
+#     fig, ax = plt.subplots(
+#         figsize=(12, tinggi_gambar)
+#     )
+
+#     ax.axis("off")
+
+#     table_plot = ax.table(
+#         cellText=tabel.values,
+#         colLabels=tabel.columns,
+#         cellLoc="center",
+#         colLoc="center",
+#         loc="center",
+#     )
+
+#     table_plot.auto_set_font_size(False)
+#     table_plot.set_fontsize(9)
+#     table_plot.scale(1, 1.6)
+
+#     ax.set_title(
+#         "Tabel 5.5 Hasil Uji Stasioneritas Data Awal",
+#         pad=20,
+#         fontsize=13,
+#     )
+
+#     fig.tight_layout()
+
+#     fig.savefig(
+#         output_path,
+#         dpi=300,
+#         bbox_inches="tight",
+#     )
+
+#     plt.close(fig)
+
+#     return output_path
 
 
 def print_result(result_df: pd.DataFrame) -> None:
